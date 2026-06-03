@@ -7,8 +7,8 @@ Uso:
     python gerar_certificado.py "Nome Completo da Pessoa"
 
 O certificado é um template HTML+CSS convertido para PDF com o WeasyPrint.
-As cores definidas no .env (ao lado deste script) são injetadas como
-variáveis CSS. Caminhos relativos resolvem a partir do diretório de execução,
+As cores e logos definidos no .env (ao lado deste script) são injetados no
+template. Caminhos relativos resolvem a partir do diretório de execução,
 então rode o comando de dentro desta pasta.
 """
 
@@ -47,25 +47,31 @@ def carregar_env(caminho):
 class Config:
     """Valores padrão do certificado, sobrescritos pelo .env."""
 
-    CAMINHO_LOGO = "assets/logo.png"
+    CAMINHO_LOGO = "assets/logo-plafor-edu-blue.png"
     NOME_INSTITUICAO = "PlaforEDU"
 
-    NOME_CURSO = "Desenvolvimento Web Full Stack"
-    CARGA_HORARIA = "40 horas"
-    MENSAGEM = ("concluiu com êxito o curso {curso}, com carga horária de "
-                "{carga}, demonstrando dedicação e excelente aproveitamento.")
-    TITULO = "CERTIFICADO DE CONCLUSÃO"
-    PRE_NOME = "Certificamos que"
+    NOME_CURSO = "Seminário de Lançamento do ProDiversidade"
+    CARGA_HORARIA = "8 (oito) horas"
+    MENSAGEM = ("Certificamos que {nome} participou do Seminário de Lançamento do "
+                "Programa de Formação Continuada para a Diversidade, Inclusão e "
+                "Acessibilidade (ProDiversidade). O evento foi realizado em "
+                "10 de junho de 2026, com carga horária total de {carga}.")
+    TITULO = "CERTIFICADO"
 
-    ASSINATURA_NOME = "Ana Beatriz Costa"
-    ASSINATURA_CARGO = "Coordenadora de Ensino"
+    ASSINATURA_NOME = "Marcelo Bregagnoli"
+    ASSINATURA_CARGO = "Secretário de Educação Profissional e Tecnológica"
+    CAMINHO_ASSINATURA = ""  # imagem opcional da rubrica; vazio = sem rubrica
 
-    COR_PRIMARIA = "#1351B4"    # blue-warm-vivid-70 (govbr)
-    COR_SECUNDARIA = "#FFCD07"  # amarelo de destaque (govbr)
+    # Logos do rodapé (lista separada por vírgula).
+    LOGOS_RODAPE = ("assets/plafor-logo.svg,assets/ifce-logo.svg,"
+                    "assets/mec-gov-2025-positivo-horizontal.svg")
+
+    COR_FUNDO = "#CE5F15"      # laranja da página
+    COR_CARTAO = "#FCFCFC"     # cartão central
+    COR_DESTAQUE = "#823808"   # marrom: título, moldura e bloco do canto
     COR_TEXTO = "#333333"
-    COR_FUNDO = "#FFFFFF"
 
-    CAMINHO_FONTE = ""  # .ttf opcional para o nome; vazio usa a fonte padrão
+    CAMINHO_FONTE = ""  # .ttf opcional para o título; vazio usa a fonte padrão
     PASTA_SAIDA = "saida"
 
     def __init__(self, env):
@@ -87,6 +93,22 @@ def slug(texto):
     return texto or "certificado"
 
 
+def resolver_asset(caminho):
+    """Resolve o caminho do arquivo: testa extensões alternativas (.svg/.png) e
+    faz correspondência sem diferenciar maiúsculas/minúsculas."""
+    if not caminho or os.path.exists(caminho):
+        return caminho
+    pasta = os.path.dirname(caminho) or "."
+    raiz, ext = os.path.splitext(os.path.basename(caminho))
+    if not os.path.isdir(pasta):
+        return caminho
+    candidatos = {raiz.lower() + e for e in (ext.lower(), ".svg", ".png", ".jpg", ".jpeg")}
+    for nome in os.listdir(pasta):
+        if nome.lower() in candidatos:
+            return os.path.join(pasta, nome)
+    return caminho
+
+
 def data_uri(caminho):
     """Codifica um arquivo como data: URI base64 para embutir no HTML."""
     mime, _ = mimetypes.guess_type(caminho)
@@ -96,34 +118,61 @@ def data_uri(caminho):
     return f"data:{mime};base64,{dados}"
 
 
-def bloco_fonte_nome(cfg):
-    """Devolve (@font-face, família) para o nome. Sem fonte configurada, usa a padrão."""
+def img_tag(caminho, classe):
+    """<img> com a imagem embutida, ou string vazia se o arquivo não existir."""
+    caminho = resolver_asset(caminho)
+    if not caminho or not os.path.exists(caminho):
+        if caminho:
+            print(f"[aviso] Logo não encontrada, ignorando: {caminho}")
+        return ""
+    return f'<img class="{classe}" src="{data_uri(caminho)}" alt="">'
+
+
+def bloco_fonte_titulo(cfg):
+    """Devolve (@font-face, família) para o título. Sem fonte configurada, usa a padrão."""
     if cfg.CAMINHO_FONTE and os.path.exists(cfg.CAMINHO_FONTE):
         try:
-            face = ("@font-face { font-family: 'FonteNome'; "
+            face = ("@font-face { font-family: 'FonteTitulo'; "
                     f"src: url('{data_uri(cfg.CAMINHO_FONTE)}'); }}")
-            return face, "'FonteNome', serif"
+            return face, "'FonteTitulo', serif"
         except Exception as erro:  # noqa: BLE001
             print(f"[aviso] Não foi possível carregar a fonte '{cfg.CAMINHO_FONTE}': {erro}")
     return "", "'Helvetica Neue', Helvetica, Arial, sans-serif"
 
 
+def textura_cartao(cor):
+    """Padrão SVG sutil de ondas para o fundo do cartão (data URI)."""
+    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' width='54' height='16'>"
+           f"<path d='M0 8 Q 13.5 2 27 8 T 54 8' fill='none' "
+           f"stroke='{cor}' stroke-width='0.7'/></svg>")
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
 def montar_html(nome_pessoa, cfg):
     """Monta o HTML completo do certificado a partir da configuração."""
-    font_face, familia_nome = bloco_fonte_nome(cfg)
+    font_face, familia_titulo = bloco_fonte_titulo(cfg)
 
-    if cfg.CAMINHO_LOGO and os.path.exists(cfg.CAMINHO_LOGO):
-        topo_html = (f'<img class="logo" src="{data_uri(cfg.CAMINHO_LOGO)}" '
-                     f'alt="{html.escape(cfg.NOME_INSTITUICAO)}">')
-    else:
-        topo_html = f'<div class="instituicao">{html.escape(cfg.NOME_INSTITUICAO.upper())}</div>'
+    topo_html = img_tag(cfg.CAMINHO_LOGO, "logo-topo")
+    if not topo_html:
+        topo_html = (f'<div class="instituicao">'
+                     f'{html.escape(cfg.NOME_INSTITUICAO.upper())}</div>')
 
+    nome_forte = f"<strong>{html.escape(nome_pessoa)}</strong>"
     mensagem = cfg.MENSAGEM.format(
-        nome=html.escape(nome_pessoa),
+        nome=nome_forte,
         curso=html.escape(cfg.NOME_CURSO),
         carga=html.escape(cfg.CARGA_HORARIA),
         instituicao=html.escape(cfg.NOME_INSTITUICAO),
+        data=html.escape(data_extenso()),
     )
+
+    rubrica_html = ""
+    if cfg.CAMINHO_ASSINATURA:
+        rubrica_html = img_tag(cfg.CAMINHO_ASSINATURA, "rubrica")
+
+    logos = [p.strip() for p in cfg.LOGOS_RODAPE.split(",") if p.strip()]
+    itens = [t for t in (img_tag(p, "logo-rodape") for p in logos) if t]
+    rodape_logos = '<span class="divisor"></span>'.join(itens)
 
     return f"""<!DOCTYPE html>
 <html lang="pt-br">
@@ -134,122 +183,127 @@ def montar_html(nome_pessoa, cfg):
   * {{ margin: 0; padding: 0; box-sizing: border-box; }}
 
   :root {{
-    --cor-primaria: {cfg.COR_PRIMARIA};
-    --cor-secundaria: {cfg.COR_SECUNDARIA};
-    --cor-texto: {cfg.COR_TEXTO};
-    --cor-fundo: {cfg.COR_FUNDO};
-    --cor-suave: #6B7280;
+    --fundo: {cfg.COR_FUNDO};
+    --cartao: {cfg.COR_CARTAO};
+    --destaque: {cfg.COR_DESTAQUE};
+    --texto: {cfg.COR_TEXTO};
+    --suave: #6B6157;
   }}
 
   {font_face}
 
   html, body {{ width: 297mm; height: 210mm; }}
   body {{
-    background: var(--cor-fundo);
-    color: var(--cor-texto);
+    background: var(--fundo);
+    color: var(--texto);
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     position: relative;
     overflow: hidden;
   }}
 
-  /* Acentos geométricos diagonais nos cantos (azul + sliver amarelo) */
-  .canto {{ position: absolute; width: 62mm; height: 62mm; transform: rotate(45deg); }}
-  .canto-azul {{ background: var(--cor-primaria); }}
-  .canto-amarelo {{ background: var(--cor-secundaria); }}
-  .tl-amarelo {{ top: -34mm; left: -17mm; }}
-  .tl-azul {{ top: -40mm; left: -23mm; }}
-  .br-amarelo {{ bottom: -34mm; right: -17mm; }}
-  .br-azul {{ bottom: -40mm; right: -23mm; }}
+  /* Bloco marrom no canto inferior direito, atrás do cartão */
+  .bloco-canto {{
+    position: absolute; right: 0; bottom: 0;
+    width: 105mm; height: 46mm;
+    background: var(--destaque);
+    z-index: 1;
+  }}
+
+  .cartao {{
+    position: absolute;
+    top: 20mm; left: 20mm; right: 20mm; bottom: 20mm;
+    background-color: var(--cartao);
+    background-image: url('{textura_cartao("#F3ECE4")}');
+    background-repeat: repeat;
+    border-radius: 7mm;
+    z-index: 2;
+  }}
+
+  /* Moldura decorativa do canto superior esquerdo, por cima do cartão */
+  .moldura {{
+    position: absolute; top: 0; left: 0;
+    width: 57mm; height: 41mm;
+    border-right: 0.6mm solid var(--destaque);
+    border-bottom: 0.6mm solid var(--destaque);
+    border-bottom-right-radius: 12mm;
+    z-index: 3;
+  }}
 
   .conteudo {{
     position: absolute;
-    top: 8mm; bottom: 44mm; left: 11mm; right: 11mm;
+    top: 20mm; left: 24mm; right: 24mm; bottom: 62mm;
+    z-index: 4;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 0 32mm;
   }}
 
-  .logo {{ height: 15mm; margin-bottom: 9mm; }}
+  .logo-topo {{ height: 20mm; margin-bottom: 11mm; }}
   .instituicao {{
-    color: var(--cor-primaria);
-    font-size: 16pt; font-weight: bold; letter-spacing: 2px;
-    margin-bottom: 9mm;
+    color: var(--destaque);
+    font-size: 22pt; font-weight: bold; letter-spacing: 1px;
+    margin-bottom: 11mm;
   }}
 
   .titulo {{
-    color: var(--cor-primaria);
-    font-size: 20pt; font-weight: bold; letter-spacing: 8px;
+    color: var(--destaque);
+    font-family: {familia_titulo};
+    font-style: italic; font-weight: bold;
+    font-size: 30pt; letter-spacing: 20px;
+    margin-bottom: 12mm;
   }}
-  .titulo-linha {{ width: 26mm; height: 1.4mm; background: var(--cor-secundaria); margin: 4mm 0 10mm; border-radius: 2mm; }}
 
-  .pre-nome {{ font-size: 11pt; color: var(--cor-suave); letter-spacing: 1px; margin-bottom: 4mm; }}
-  .nome {{
-    color: var(--cor-primaria);
-    font-family: {familia_nome};
-    font-size: 42pt; font-weight: bold; line-height: 1.1;
-    padding: 0 6mm;
+  .mensagem {{
+    font-size: 14pt; line-height: 1.65;
+    max-width: 215mm; color: #1a1a1a;
   }}
-  .nome-linha {{ width: 64mm; height: 0.4mm; background: #E5E7EB; margin: 6mm 0 8mm; }}
 
-  .mensagem {{ font-size: 12pt; line-height: 1.7; max-width: 198mm; }}
-  .carga {{
-    display: inline-block;
-    background: var(--cor-primaria); color: #fff;
-    font-weight: bold; font-size: 9.5pt; letter-spacing: 1px;
-    padding: 2.6mm 9mm; border-radius: 14mm;
-    margin-top: 9mm;
+  .assinatura {{
+    position: absolute;
+    left: 0; right: 0; bottom: 48mm;
+    z-index: 4;
+    text-align: center;
   }}
+  .rubrica {{ height: 16mm; margin-bottom: 1mm; }}
+  .assinatura .nome {{
+    font-weight: bold; font-size: 11pt; color: var(--texto);
+    border-top: 0.3mm solid #9C8E80;
+    display: inline-block; padding: 1.5mm 10mm 0;
+  }}
+  .assinatura .cargo {{ font-size: 9pt; color: var(--suave); margin-top: 0.5mm; }}
 
   .rodape {{
     position: absolute;
-    left: 11mm; right: 11mm; bottom: 17mm;
+    left: 24mm; right: 24mm; bottom: 28mm;
+    z-index: 4;
     display: flex;
-    justify-content: space-between;
-    padding: 0 24mm;
+    align-items: center;
+    justify-content: center;
   }}
-  .assinatura, .data-emissao {{ width: 34%; }}
-  .linha {{ border-top: 0.4mm solid #9CA3AF; padding-top: 2.5mm; }}
-  .linha .destaque {{ font-weight: bold; font-size: 10.5pt; color: var(--cor-texto); }}
-  .linha .legenda {{ font-size: 9pt; color: var(--cor-suave); }}
+  .logo-rodape {{ height: 14mm; margin: 0 7mm; }}
+  .divisor {{ width: 0.3mm; height: 12mm; background: #C9BCAE; }}
 </style>
 </head>
 <body>
-  <div class="canto canto-amarelo tl-amarelo"></div>
-  <div class="canto canto-azul tl-azul"></div>
-  <div class="canto canto-amarelo br-amarelo"></div>
-  <div class="canto canto-azul br-azul"></div>
+  <div class="bloco-canto"></div>
+  <div class="cartao"></div>
+  <div class="moldura"></div>
 
   <div class="conteudo">
     {topo_html}
-
     <div class="titulo">{html.escape(cfg.TITULO.upper())}</div>
-    <div class="titulo-linha"></div>
-
-    <div class="pre-nome">{html.escape(cfg.PRE_NOME)}</div>
-    <div class="nome">{html.escape(nome_pessoa)}</div>
-    <div class="nome-linha"></div>
-
     <div class="mensagem">{mensagem}</div>
-    <div class="carga">CARGA HORÁRIA: {html.escape(cfg.CARGA_HORARIA.upper())}</div>
   </div>
 
-  <div class="rodape">
-    <div class="assinatura">
-      <div class="linha">
-        <div class="destaque">{html.escape(cfg.ASSINATURA_NOME)}</div>
-        <div class="legenda">{html.escape(cfg.ASSINATURA_CARGO)}</div>
-      </div>
-    </div>
-    <div class="data-emissao">
-      <div class="linha">
-        <div class="destaque">{html.escape(data_extenso())}</div>
-        <div class="legenda">Data de emissão</div>
-      </div>
-    </div>
+  <div class="assinatura">
+    {rubrica_html}
+    <div class="nome">{html.escape(cfg.ASSINATURA_NOME)}</div>
+    <div class="cargo">{html.escape(cfg.ASSINATURA_CARGO)}</div>
   </div>
+
+  <div class="rodape">{rodape_logos}</div>
 </body>
 </html>"""
 

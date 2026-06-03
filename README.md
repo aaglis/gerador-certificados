@@ -1,7 +1,7 @@
 # Gerador de Certificados
 
 Gera certificados de conclusão em PDF a partir de um template HTML+CSS,
-no padrão de cores govbr. A conversão HTML → PDF é feita pelo
+com cores e logos configuráveis. A conversão HTML → PDF é feita pelo
 [WeasyPrint](https://weasyprint.org/).
 
 ## Requisitos
@@ -31,17 +31,19 @@ O PDF é salvo em `saida/certificado_<Nome>.pdf`.
 
 ## Configuração
 
-Edite o arquivo `.env` para ajustar logo, cores, curso, carga horária,
-mensagem e assinatura. Use `.env.example` como referência.
+Edite o arquivo `.env` para ajustar logos, cores, conteúdo e assinatura.
+Use `.env.example` como referência.
 
 | Variável                          | Descrição                                      |
 | --------------------------------- | ---------------------------------------------- |
-| `CAMINHO_LOGO`                    | Caminho da logo (vazio = usa o nome da instituição) |
+| `CAMINHO_LOGO`                    | Logo do cabeçalho (vazio = usa o nome da instituição) |
 | `NOME_INSTITUICAO`                | Nome exibido quando não há logo                |
 | `NOME_CURSO` / `CARGA_HORARIA`    | Dados do curso                                 |
-| `MENSAGEM`                        | Texto do corpo (`{curso}`, `{carga}`, `{instituicao}`) |
-| `TITULO` / `PRE_NOME`             | Título e texto antes do nome                   |
+| `MENSAGEM`                        | Texto do corpo (`{nome}`, `{curso}`, `{carga}`, `{instituicao}`, `{data}`; `{nome}` sai em negrito) |
+| `TITULO`                          | Título em destaque                             |
 | `ASSINATURA_NOME` / `ASSINATURA_CARGO` | Assinatura do rodapé                      |
-| `COR_PRIMARIA` / `COR_SECUNDARIA` / `COR_TEXTO` / `COR_FUNDO` | Cores (hex) injetadas no CSS |
-| `CAMINHO_FONTE`                   | `.ttf` opcional para o nome (vazio = fonte padrão) |
+| `CAMINHO_ASSINATURA`              | Imagem opcional da rubrica (vazio = só a linha) |
+| `LOGOS_RODAPE`                    | Logos do rodapé, caminhos separados por vírgula |
+| `COR_FUNDO` / `COR_CARTAO` / `COR_DESTAQUE` / `COR_TEXTO` | Cores (hex) injetadas no CSS |
+| `CAMINHO_FONTE`                   | `.ttf` opcional para o título (vazio = fonte padrão) |
 | `PASTA_SAIDA`                     | Pasta de destino dos PDFs                      |
