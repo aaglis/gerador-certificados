@@ -47,29 +47,37 @@ def carregar_env(caminho):
 class Config:
     """Valores padrão do certificado, sobrescritos pelo .env."""
 
-    CAMINHO_LOGO = "assets/logo-plafor-edu-blue.png"
+    CAMINHO_LOGO = "assets/logo-central-prodiversidade.png"
     NOME_INSTITUICAO = "PlaforEDU"
 
     NOME_CURSO = "Seminário de Lançamento do ProDiversidade"
     CARGA_HORARIA = "8 (oito) horas"
-    MENSAGEM = ("Certificamos que {nome} participou do Seminário de Lançamento do "
+    MENSAGEM = ("Certifico que {nome} participou do Seminário de Lançamento do "
                 "Programa de Formação Continuada para a Diversidade, Inclusão e "
-                "Acessibilidade (ProDiversidade). O evento foi realizado em "
-                "10 de junho de 2026, com carga horária total de {carga}.")
+                "Acessibilidade, realizado em 10 de junho de 2026, com carga "
+                "horária total de {carga}.")
     TITULO = "CERTIFICADO"
 
     ASSINATURA_NOME = "Marcelo Bregagnoli"
     ASSINATURA_CARGO = "Secretário de Educação Profissional e Tecnológica"
-    CAMINHO_ASSINATURA = ""  # imagem opcional da rubrica; vazio = sem rubrica
+    # Rubrica (assinatura digitalizada) impressa acima do nome. Vazio = apenas
+    # uma linha em branco para assinar à mão.
+    CAMINHO_ASSINATURA = "assets/assinatura-marcelo.png"
 
-    # Logos do rodapé (lista separada por vírgula).
-    LOGOS_RODAPE = ("assets/plafor-logo.svg,assets/ifce-logo.svg,"
-                    "assets/mec-gov-2025-positivo-horizontal.svg")
+    # Logos do rodapé (lista separada por vírgula). Cada item aceita uma altura
+    # própria no formato "caminho|altura" para equilibrar logos com margens
+    # internas diferentes.
+    LOGOS_RODAPE = ("assets/logo-plafor-edu-blue.png|8.5mm,assets/logo-ifce.png|28mm,"
+                    "assets/mec-govbr-logo.png|16mm")
 
     COR_FUNDO = "#CE5F15"      # laranja da página
-    COR_CARTAO = "#FCFCFC"     # cartão central
+    COR_CARTAO = "#FFFFFF"     # cartão central
     COR_DESTAQUE = "#823808"   # marrom: título, moldura e bloco do canto
     COR_TEXTO = "#333333"
+
+    # Textura do cartão (PNG da página inteira, alinhado ao certificado de
+    # referência). Vazio = usa a textura de ondas gerada via SVG.
+    CAMINHO_TEXTURA = "assets/textura-cartao.png"
 
     CAMINHO_FONTE = ""  # .ttf opcional para o título; vazio usa a fonte padrão
     PASTA_SAIDA = "saida"
@@ -118,14 +126,15 @@ def data_uri(caminho):
     return f"data:{mime};base64,{dados}"
 
 
-def img_tag(caminho, classe):
+def img_tag(caminho, classe, estilo=""):
     """<img> com a imagem embutida, ou string vazia se o arquivo não existir."""
     caminho = resolver_asset(caminho)
     if not caminho or not os.path.exists(caminho):
         if caminho:
             print(f"[aviso] Logo não encontrada, ignorando: {caminho}")
         return ""
-    return f'<img class="{classe}" src="{data_uri(caminho)}" alt="">'
+    estilo_attr = f' style="{estilo}"' if estilo else ""
+    return f'<img class="{classe}" src="{data_uri(caminho)}" alt=""{estilo_attr}>'
 
 
 def bloco_fonte_titulo(cfg):
@@ -166,13 +175,47 @@ def montar_html(nome_pessoa, cfg):
         data=html.escape(data_extenso()),
     )
 
-    rubrica_html = ""
-    if cfg.CAMINHO_ASSINATURA:
-        rubrica_html = img_tag(cfg.CAMINHO_ASSINATURA, "rubrica")
+    rubrica_html = img_tag(cfg.CAMINHO_ASSINATURA, "rubrica") if cfg.CAMINHO_ASSINATURA else ""
+    if rubrica_html:
+        # Rubrica digitalizada presente: igual ao certificado de referência,
+        # a assinatura paira sobre o nome, sem linha.
+        assinatura_classe = "assinatura com-rubrica"
+    else:
+        # Sem rubrica: espaço em branco + linha para assinar à mão.
+        rubrica_html = '<div class="espaco-rubrica"></div>'
+        assinatura_classe = "assinatura sem-rubrica"
 
-    logos = [p.strip() for p in cfg.LOGOS_RODAPE.split(",") if p.strip()]
-    itens = [t for t in (img_tag(p, "logo-rodape") for p in logos) if t]
-    rodape_logos = '<span class="divisor"></span>'.join(itens)
+    # Cada entrada do rodapé pode trazer uma altura própria: "caminho|altura".
+    itens = []
+    for entrada in cfg.LOGOS_RODAPE.split(","):
+        entrada = entrada.strip()
+        if not entrada:
+            continue
+        caminho, _, altura = entrada.partition("|")
+        estilo = f"height: {altura.strip()};" if altura.strip() else ""
+        tag = img_tag(caminho.strip(), "logo-rodape", estilo)
+        if tag:
+            itens.append(tag)
+    # Apenas um divisor: entre a 1ª e a 2ª logo. As demais ficam só com o
+    # espaçamento das margens (igual ao certificado de referência).
+    divisor = '<span class="divisor"></span>'
+    if len(itens) >= 2:
+        rodape_logos = itens[0] + divisor + "".join(itens[1:])
+    else:
+        rodape_logos = "".join(itens)
+
+    # Textura do cartão: PNG da página inteira (igual à referência) posicionado
+    # de modo que o recorte visível no cartão coincida com o do certificado de
+    # exemplo. Sem o PNG, cai na textura de ondas gerada via SVG.
+    tex_path = resolver_asset(cfg.CAMINHO_TEXTURA)
+    if tex_path and os.path.exists(tex_path):
+        textura_css = (f"background-image: url('{data_uri(tex_path)}'); "
+                       "background-size: 297mm 210mm; "
+                       "background-position: -20mm -20mm; "
+                       "background-repeat: no-repeat;")
+    else:
+        textura_css = (f"background-image: url('{textura_cartao('#F3ECE4')}'); "
+                       "background-repeat: repeat;")
 
     return f"""<!DOCTYPE html>
 <html lang="pt-br">
@@ -196,7 +239,7 @@ def montar_html(nome_pessoa, cfg):
   body {{
     background: var(--fundo);
     color: var(--texto);
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
     position: relative;
     overflow: hidden;
   }}
@@ -204,7 +247,7 @@ def montar_html(nome_pessoa, cfg):
   /* Bloco marrom no canto inferior direito, atrás do cartão */
   .bloco-canto {{
     position: absolute; right: 0; bottom: 0;
-    width: 105mm; height: 46mm;
+    width: 152mm; height: 41mm;
     background: var(--destaque);
     z-index: 1;
   }}
@@ -213,8 +256,7 @@ def montar_html(nome_pessoa, cfg):
     position: absolute;
     top: 20mm; left: 20mm; right: 20mm; bottom: 20mm;
     background-color: var(--cartao);
-    background-image: url('{textura_cartao("#F3ECE4")}');
-    background-repeat: repeat;
+    {textura_css}
     border-radius: 7mm;
     z-index: 2;
   }}
@@ -231,16 +273,16 @@ def montar_html(nome_pessoa, cfg):
 
   .conteudo {{
     position: absolute;
-    top: 20mm; left: 24mm; right: 24mm; bottom: 62mm;
+    top: 33mm; left: 24mm; right: 24mm; bottom: 50mm;
     z-index: 4;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     text-align: center;
   }}
 
-  .logo-topo {{ height: 20mm; margin-bottom: 11mm; }}
+  .logo-topo {{ height: 23.5mm; margin-bottom: 12.5mm; }}
   .instituicao {{
     color: var(--destaque);
     font-size: 22pt; font-weight: bold; letter-spacing: 1px;
@@ -252,31 +294,33 @@ def montar_html(nome_pessoa, cfg):
     font-family: {familia_titulo};
     font-style: italic; font-weight: bold;
     font-size: 30pt; letter-spacing: 20px;
-    margin-bottom: 12mm;
+    margin-bottom: 10mm;
   }}
 
   .mensagem {{
-    font-size: 14pt; line-height: 1.65;
-    max-width: 215mm; color: #1a1a1a;
+    font-size: 16pt; line-height: 1.36;
+    max-width: 205mm; color: #1a1a1a;
   }}
 
   .assinatura {{
     position: absolute;
-    left: 0; right: 0; bottom: 48mm;
+    left: 0; right: 0; bottom: 52mm;
     z-index: 4;
     text-align: center;
   }}
-  .rubrica {{ height: 16mm; margin-bottom: 1mm; }}
+  .rubrica {{ display: block; height: 17mm; width: auto; margin: 0 auto 1mm; }}
+  .espaco-rubrica {{ height: 15mm; }}
   .assinatura .nome {{
     font-weight: bold; font-size: 11pt; color: var(--texto);
-    border-top: 0.3mm solid #9C8E80;
-    display: inline-block; padding: 1.5mm 10mm 0;
+    display: inline-block; padding: 0 14mm;
   }}
+  /* Linha de assinatura só no modo manual (sem rubrica digitalizada). */
+  .sem-rubrica .nome {{ border-top: 0.3mm solid #9C8E80; padding-top: 1.5mm; }}
   .assinatura .cargo {{ font-size: 9pt; color: var(--suave); margin-top: 0.5mm; }}
 
   .rodape {{
     position: absolute;
-    left: 24mm; right: 24mm; bottom: 28mm;
+    left: 24mm; right: 24mm; bottom: 25mm;
     z-index: 4;
     display: flex;
     align-items: center;
@@ -297,7 +341,7 @@ def montar_html(nome_pessoa, cfg):
     <div class="mensagem">{mensagem}</div>
   </div>
 
-  <div class="assinatura">
+  <div class="{assinatura_classe}">
     {rubrica_html}
     <div class="nome">{html.escape(cfg.ASSINATURA_NOME)}</div>
     <div class="cargo">{html.escape(cfg.ASSINATURA_CARGO)}</div>

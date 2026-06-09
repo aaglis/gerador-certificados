@@ -42,8 +42,9 @@ Use `.env.example` como referência.
 | `MENSAGEM`                        | Texto do corpo (`{nome}`, `{curso}`, `{carga}`, `{instituicao}`, `{data}`; `{nome}` sai em negrito) |
 | `TITULO`                          | Título em destaque                             |
 | `ASSINATURA_NOME` / `ASSINATURA_CARGO` | Assinatura do rodapé                      |
-| `CAMINHO_ASSINATURA`              | Imagem opcional da rubrica (vazio = só a linha) |
-| `LOGOS_RODAPE`                    | Logos do rodapé, caminhos separados por vírgula |
+| `CAMINHO_ASSINATURA`              | Rubrica digitalizada impressa acima do nome (vazio = espaço em branco + linha para assinar à mão) |
+| `LOGOS_RODAPE`                    | Logos do rodapé, caminhos separados por vírgula; cada item aceita altura própria via `caminho\|altura` |
 | `COR_FUNDO` / `COR_CARTAO` / `COR_DESTAQUE` / `COR_TEXTO` | Cores (hex) injetadas no CSS |
+| `CAMINHO_TEXTURA`                 | PNG da textura do cartão, página inteira (vazio = textura de ondas via SVG) |
 | `CAMINHO_FONTE`                   | `.ttf` opcional para o título (vazio = fonte padrão) |
 | `PASTA_SAIDA`                     | Pasta de destino dos PDFs                      |
