@@ -76,7 +76,8 @@ Use `.env.example` como referência.
 ## Assets
 
 A pasta `assets/` não é versionada. O layout ProGestores · Diálogos em Rede
-espera estes arquivos:
+espera estes arquivos em `assets/progestores/` (assim eles não se misturam
+com os assets de outros modelos de certificado):
 
 | Arquivo                                | Origem |
 | -------------------------------------- | ------ |

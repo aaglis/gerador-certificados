@@ -51,7 +51,7 @@ class Config:
 
     # Logo do cabeçalho (ProGestores · Diálogos em Rede). Vazio = mostra o
     # nome da instituição em texto.
-    CAMINHO_LOGO = "assets/logo-progestores-dialogos.svg"
+    CAMINHO_LOGO = "assets/progestores/logo-progestores-dialogos.svg"
     NOME_INSTITUICAO = "ProGestores"
 
     NOME_CURSO = "Liderança Feminina na Gestão Pública"
@@ -67,13 +67,13 @@ class Config:
     ASSINATURA_CARGO = "Secretário de Educação Profissional e Tecnológica"
     # Rubrica (assinatura digitalizada) impressa sobre a linha de assinatura.
     # Vazio = apenas a linha, para assinar à mão.
-    CAMINHO_ASSINATURA = "assets/assinatura-marcelo.png"
+    CAMINHO_ASSINATURA = "assets/progestores/assinatura-marcelo.png"
 
     # Logos do rodapé (lista separada por vírgula), alinhadas à direita. Cada
     # item aceita uma altura própria no formato "caminho|altura"; o item
     # "divisor" insere a linha vertical entre duas logos.
-    LOGOS_RODAPE = ("assets/logo-progestores.svg|8.09mm,assets/logo-plafor.png|9.22mm,"
-                    "divisor,assets/logo-mec.svg|9.51mm")
+    LOGOS_RODAPE = ("assets/progestores/logo-progestores.svg|8.09mm,assets/progestores/logo-plafor.png|9.22mm,"
+                    "divisor,assets/progestores/logo-mec.svg|9.51mm")
 
     COR_FUNDO = "#20B176"      # verde da página
     COR_CARTAO = "#F5F5F5"     # cartão central
@@ -87,10 +87,10 @@ class Config:
     CAMINHO_TEXTURA = ""
 
     # Fontes (.ttf/.otf). Vazio = fonte do sistema.
-    CAMINHO_FONTE = "assets/fonts/Raleway-Regular.ttf"           # título
-    CAMINHO_FONTE_TEXTO = "assets/fonts/Aptos.ttf"               # corpo
-    CAMINHO_FONTE_TEXTO_NEGRITO = "assets/fonts/Aptos-Bold.ttf"  # nome no corpo
-    CAMINHO_FONTE_ASSINATURA = "assets/fonts/Raleway-Regular.ttf"
+    CAMINHO_FONTE = "assets/progestores/fonts/Raleway-Regular.ttf"  # título
+    CAMINHO_FONTE_TEXTO = "assets/progestores/fonts/Aptos.ttf"      # corpo
+    CAMINHO_FONTE_TEXTO_NEGRITO = "assets/progestores/fonts/Aptos-Bold.ttf"
+    CAMINHO_FONTE_ASSINATURA = "assets/progestores/fonts/Raleway-Regular.ttf"
     PASTA_SAIDA = "saida"
 
     def __init__(self, env):
