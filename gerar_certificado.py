@@ -58,6 +58,9 @@ class Config:
                 "Programa de Formação Continuada para a Diversidade, Inclusão e "
                 "Acessibilidade, realizado em 10 de junho de 2026, com carga "
                 "horária total de {carga}.")
+    # Linha opcional de local e data abaixo do texto, ex.: "Brasília, 19 de
+    # outubro de 2026." Aceita {data} (data de execução). Vazio = sem a linha.
+    LOCAL_DATA = ""
     TITULO = "CERTIFICADO"
 
     ASSINATURA_NOME = "Marcelo Bregagnoli"
@@ -82,6 +85,10 @@ class Config:
     CAMINHO_TEXTURA = "assets/textura-cartao.png"
 
     CAMINHO_FONTE = ""  # .ttf opcional para o título; vazio usa a fonte padrão
+    # .ttf opcionais do corpo (regular e negrito), embutidos no PDF. Vazio =
+    # Open Sans instalada no sistema.
+    CAMINHO_FONTE_TEXTO = ""
+    CAMINHO_FONTE_TEXTO_NEGRITO = ""
     PASTA_SAIDA = "saida"
 
     def __init__(self, env):
@@ -151,6 +158,20 @@ def bloco_fonte_titulo(cfg):
     return "", "'Helvetica Neue', Helvetica, Arial, sans-serif"
 
 
+def bloco_fonte_texto(cfg):
+    """@font-face do corpo (regular e negrito). Sem fonte configurada, usa a do sistema."""
+    faces = []
+    for caminho, peso in ((cfg.CAMINHO_FONTE_TEXTO, 400), (cfg.CAMINHO_FONTE_TEXTO_NEGRITO, 700)):
+        if not caminho:
+            continue
+        if not os.path.exists(caminho):
+            print(f"[aviso] Fonte não encontrada, usando a do sistema: {caminho}")
+            continue
+        faces.append(f"@font-face {{ font-family: 'FonteTexto'; font-weight: {peso}; "
+                     f"src: url('{data_uri(caminho)}'); }}")
+    return "\n  ".join(faces)
+
+
 def textura_cartao(cor):
     """Padrão SVG sutil de ondas para o fundo do cartão (data URI)."""
     svg = (f"<svg xmlns='http://www.w3.org/2000/svg' width='54' height='16'>"
@@ -162,6 +183,7 @@ def textura_cartao(cor):
 def montar_html(nome_pessoa, cfg):
     """Monta o HTML completo do certificado a partir da configuração."""
     font_face, familia_titulo = bloco_fonte_titulo(cfg)
+    fonte_texto = bloco_fonte_texto(cfg)
 
     topo_html = img_tag(cfg.CAMINHO_LOGO, "logo-topo")
     if not topo_html:
@@ -176,6 +198,10 @@ def montar_html(nome_pessoa, cfg):
         instituicao=html.escape(cfg.NOME_INSTITUICAO),
         data=html.escape(data_extenso()),
     )
+    local_data_html = ""
+    if cfg.LOCAL_DATA:
+        local_data = html.escape(cfg.LOCAL_DATA).replace("{data}", html.escape(data_extenso()))
+        local_data_html = f'<div class="local-data">{local_data}</div>'
 
     rubrica_html = img_tag(cfg.CAMINHO_ASSINATURA, "rubrica") if cfg.CAMINHO_ASSINATURA else ""
     if rubrica_html:
@@ -236,12 +262,13 @@ def montar_html(nome_pessoa, cfg):
   }}
 
   {font_face}
+  {fonte_texto}
 
   html, body {{ width: 297mm; height: 210mm; }}
   body {{
     background: var(--fundo);
     color: var(--texto);
-    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: 'FonteTexto', 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
     position: relative;
     overflow: hidden;
   }}
@@ -303,6 +330,7 @@ def montar_html(nome_pessoa, cfg):
     font-size: 16pt; line-height: 1.36;
     max-width: 205mm; color: #1a1a1a;
   }}
+  .local-data {{ font-size: 16pt; line-height: 1.36; color: #1a1a1a; margin-top: 3mm; }}
 
   .assinatura {{
     position: absolute;
@@ -341,6 +369,7 @@ def montar_html(nome_pessoa, cfg):
     {topo_html}
     <div class="titulo">{html.escape(cfg.TITULO.upper())}</div>
     <div class="mensagem">{mensagem}</div>
+    {local_data_html}
   </div>
 
   <div class="{assinatura_classe}">

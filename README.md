@@ -57,6 +57,7 @@ Use `.env.example` como referência.
 | `NOME_INSTITUICAO`                | Nome exibido quando não há logo                |
 | `NOME_CURSO` / `CARGA_HORARIA`    | Dados do curso                                 |
 | `MENSAGEM`                        | Texto do corpo (`{nome}`, `{curso}`, `{carga}`, `{instituicao}`, `{data}`; `{nome}` sai em negrito) |
+| `LOCAL_DATA`                      | Linha opcional de local e data abaixo do texto (aceita `{data}`; vazio = sem a linha) |
 | `TITULO`                          | Título em destaque                             |
 | `ASSINATURA_NOME` / `ASSINATURA_CARGO` | Assinatura do rodapé                      |
 | `CAMINHO_ASSINATURA`              | Rubrica digitalizada impressa acima do nome (vazio = espaço em branco + linha para assinar à mão) |
@@ -64,4 +65,5 @@ Use `.env.example` como referência.
 | `COR_FUNDO` / `COR_CARTAO` / `COR_DESTAQUE` / `COR_TEXTO` | Cores (hex) injetadas no CSS |
 | `CAMINHO_TEXTURA`                 | PNG da textura do cartão, página inteira (vazio = textura de ondas via SVG) |
 | `CAMINHO_FONTE`                   | `.ttf` opcional para o título (vazio = fonte padrão) |
+| `CAMINHO_FONTE_TEXTO` / `CAMINHO_FONTE_TEXTO_NEGRITO` | `.ttf` do corpo (regular e negrito), embutidos no PDF (vazio = Open Sans instalada no sistema) |
 | `PASTA_SAIDA`                     | Pasta de destino dos PDFs                      |
