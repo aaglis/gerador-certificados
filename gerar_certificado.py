@@ -5,6 +5,7 @@ Gerador de certificados de conclusão de curso (PDF).
 
 Uso:
     python gerar_certificado.py "Nome Completo da Pessoa"
+    python gerar_certificado.py --planilha modelo_planilha.csv
 
 O certificado é um template HTML+CSS convertido para PDF com o WeasyPrint.
 As cores e logos definidos no .env (ao lado deste script) são injetados no
@@ -15,6 +16,7 @@ então rode o comando de dentro desta pasta.
 import os
 import re
 import sys
+import csv
 import base64
 import html
 import mimetypes
@@ -359,15 +361,59 @@ def gerar_certificado(nome_pessoa, cfg):
     return saida
 
 
+def carregar_nomes_planilha(caminho):
+    """Lê um CSV UTF-8 com uma coluna 'nome', sem sobrescrever PDFs repetidos."""
+    with open(caminho, encoding="utf-8-sig", newline="") as arquivo:
+        linhas = csv.reader(arquivo, delimiter=";")
+        cabecalho = next(linhas, None)
+        if cabecalho is None or [coluna.strip().casefold() for coluna in cabecalho] != ["nome"]:
+            raise ValueError("A planilha deve ter apenas a coluna 'nome' na primeira linha.")
+
+        nomes = []
+        arquivos = set()
+        for numero_linha, linha in enumerate(linhas, start=2):
+            if not linha or (len(linha) == 1 and not linha[0].strip()):
+                continue
+            if len(linha) != 1 or not linha[0].strip():
+                raise ValueError(f"Linha {numero_linha}: informe apenas um nome não vazio.")
+            nome = linha[0].strip()
+            arquivo_pdf = slug(nome)
+            if arquivo_pdf in arquivos:
+                raise ValueError(f"Linha {numero_linha}: nome repetido no arquivo de saída: {nome}.")
+            arquivos.add(arquivo_pdf)
+            nomes.append(nome)
+
+    if not nomes:
+        raise ValueError("A planilha não contém nomes para gerar certificados.")
+    return nomes
+
+
 def main():
-    if len(sys.argv) < 2 or not sys.argv[1].strip():
-        print('Uso: python gerar_certificado.py "Nome Completo da Pessoa"')
+    if len(sys.argv) < 2:
+        print('Uso: python gerar_certificado.py "Nome Completo da Pessoa"\n'
+              '   ou: python gerar_certificado.py --planilha arquivo.csv')
         sys.exit(1)
 
-    nome_pessoa = " ".join(sys.argv[1:]).strip()
+    if sys.argv[1] == "--planilha":
+        if len(sys.argv) != 3:
+            print("Uso: python gerar_certificado.py --planilha arquivo.csv")
+            sys.exit(1)
+        try:
+            nomes = carregar_nomes_planilha(sys.argv[2])
+        except (OSError, UnicodeError, ValueError) as erro:
+            print(f"Erro na planilha: {erro}", file=sys.stderr)
+            sys.exit(1)
+    else:
+        nome = " ".join(sys.argv[1:]).strip()
+        if not nome:
+            print('Uso: python gerar_certificado.py "Nome Completo da Pessoa"')
+            sys.exit(1)
+        nomes = [nome]
+
     cfg = Config(carregar_env(".env"))
-    saida = gerar_certificado(nome_pessoa, cfg)
-    print(f"✓ Certificado gerado: {saida}")
+    for nome in nomes:
+        saida = gerar_certificado(nome, cfg)
+        print(f"✓ Certificado gerado: {saida}")
 
 
 if __name__ == "__main__":
