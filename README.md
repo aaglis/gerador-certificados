@@ -46,6 +46,11 @@ padrão do script. O texto padrão menciona um evento e uma data específicos:
 ajuste `MENSAGEM` antes de gerar certificados para outro cliente. Se usar
 `{data}` em `MENSAGEM`, o script insere a data em que for executado.
 
+Nomes longos podem empurrar o texto para cima da assinatura. Nesse caso o
+script alarga a caixa do texto de 205 para 220 mm e, se ainda não couber,
+reduz a fonte do corpo em passos de 0,5 pt (até 14 pt). Certificados que já
+cabem no layout padrão saem sem nenhuma mudança.
+
 ## Configuração
 
 Edite o arquivo `.env` para ajustar logos, cores, conteúdo e assinatura.

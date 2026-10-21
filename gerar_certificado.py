@@ -180,8 +180,13 @@ def textura_cartao(cor):
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
 
 
-def montar_html(nome_pessoa, cfg):
-    """Monta o HTML completo do certificado a partir da configuração."""
+def montar_html(nome_pessoa, cfg, largura_texto=205, tamanho_texto=16):
+    """Monta o HTML completo do certificado a partir da configuração.
+
+    largura_texto (mm) e tamanho_texto (pt) controlam a caixa do texto do
+    corpo; gerar_certificado() os ajusta quando um nome longo empurra o texto
+    para cima da assinatura.
+    """
     font_face, familia_titulo = bloco_fonte_titulo(cfg)
     fonte_texto = bloco_fonte_texto(cfg)
 
@@ -327,10 +332,10 @@ def montar_html(nome_pessoa, cfg):
   }}
 
   .mensagem {{
-    font-size: 16pt; line-height: 1.36;
-    max-width: 205mm; color: #1a1a1a;
+    font-size: {tamanho_texto}pt; line-height: 1.36;
+    max-width: {largura_texto}mm; color: #1a1a1a;
   }}
-  .local-data {{ font-size: 16pt; line-height: 1.36; color: #1a1a1a; margin-top: 3mm; }}
+  .local-data {{ font-size: {tamanho_texto}pt; line-height: 1.36; color: #1a1a1a; margin-top: 3mm; }}
 
   .assinatura {{
     position: absolute;
@@ -383,10 +388,45 @@ def montar_html(nome_pessoa, cfg):
 </html>"""
 
 
+# Tentativas (largura do texto em mm, tamanho em pt), em ordem, para nomes
+# longos que fariam o texto invadir a assinatura: primeiro alarga a caixa do
+# texto até a largura do layout do Figma, depois reduz a fonte aos poucos.
+AJUSTES_TEXTO = [(205, 16), (220, 16), (220, 15.5), (220, 15), (220, 14.5), (220, 14)]
+FOLGA_ASSINATURA_MM = 2
+
+
+def _caixas(caixa):
+    yield caixa
+    for filha in getattr(caixa, "children", None) or []:
+        yield from _caixas(filha)
+
+
+def texto_invade_assinatura(documento):
+    """True se o fim do texto do corpo ficar a menos de FOLGA_ASSINATURA_MM da assinatura."""
+    fim_texto = topo_assinatura = None
+    for caixa in _caixas(documento.pages[0]._page_box):
+        elemento = getattr(caixa, "element", None)
+        classes = (elemento.get("class") or "").split() if elemento is not None else []
+        if "mensagem" in classes or "local-data" in classes:
+            fim = caixa.border_box_y() + caixa.border_height()
+            fim_texto = fim if fim_texto is None else max(fim_texto, fim)
+        elif "assinatura" in classes and topo_assinatura is None:
+            topo_assinatura = caixa.border_box_y()
+    if fim_texto is None or topo_assinatura is None:
+        return False
+    return (topo_assinatura - fim_texto) * 25.4 / 96 < FOLGA_ASSINATURA_MM
+
+
 def gerar_certificado(nome_pessoa, cfg):
     os.makedirs(cfg.PASTA_SAIDA, exist_ok=True)
     saida = os.path.join(cfg.PASTA_SAIDA, f"certificado_{slug(nome_pessoa)}.pdf")
-    HTML(string=montar_html(nome_pessoa, cfg)).write_pdf(saida)
+    for largura, tamanho in AJUSTES_TEXTO:
+        documento = HTML(string=montar_html(nome_pessoa, cfg, largura, tamanho)).render()
+        if not texto_invade_assinatura(documento):
+            break
+    else:
+        print(f"[aviso] Texto encosta na assinatura mesmo com a fonte reduzida: {nome_pessoa}")
+    documento.write_pdf(saida)
     return saida
 
 
