@@ -8,7 +8,8 @@ com cores e logos configuráveis. A conversão HTML → PDF é feita pelo
 
 - Python 3.10+
 - Bibliotecas nativas do WeasyPrint: **Pango**, **Cairo** e **GObject**
-  (no Debian/Ubuntu: `sudo apt install libpango-1.0-0 libpangocairo-1.0-0 libcairo2`)
+  (no Debian/Ubuntu: `sudo apt install libpango-1.0-0 libpangocairo-1.0-0 libcairo2`;
+  no macOS: `brew install pango`)
 
 ## Instalação
 
@@ -43,8 +44,9 @@ CSV UTF-8 com separador `;`.
 Os dados do curso, carga horária, texto, identidade visual e assinatura são
 iguais para todos os certificados da planilha e vêm do `.env` ou dos valores
 padrão do script. O texto padrão menciona um evento e uma data específicos:
-ajuste `MENSAGEM` antes de gerar certificados para outro cliente. Se usar
-`{data}` em `MENSAGEM`, o script insere a data em que for executado.
+ajuste `MENSAGEM` e `LOCAL_DATA` antes de gerar certificados para outro
+evento. Se usar `{data}` em `MENSAGEM` ou `LOCAL_DATA`, o script insere a data
+em que for executado (ex.: `01 de setembro de 2026`).
 
 ## Configuração
 
@@ -57,11 +59,31 @@ Use `.env.example` como referência.
 | `NOME_INSTITUICAO`                | Nome exibido quando não há logo                |
 | `NOME_CURSO` / `CARGA_HORARIA`    | Dados do curso                                 |
 | `MENSAGEM`                        | Texto do corpo (`{nome}`, `{curso}`, `{carga}`, `{instituicao}`, `{data}`; `{nome}` sai em negrito) |
+| `LOCAL_DATA`                      | Linha de local e data abaixo do texto (aceita `{data}`) |
 | `TITULO`                          | Título em destaque                             |
 | `ASSINATURA_NOME` / `ASSINATURA_CARGO` | Assinatura do rodapé                      |
-| `CAMINHO_ASSINATURA`              | Rubrica digitalizada impressa acima do nome (vazio = espaço em branco + linha para assinar à mão) |
-| `LOGOS_RODAPE`                    | Logos do rodapé, caminhos separados por vírgula; cada item aceita altura própria via `caminho\|altura` |
-| `COR_FUNDO` / `COR_CARTAO` / `COR_DESTAQUE` / `COR_TEXTO` | Cores (hex) injetadas no CSS |
-| `CAMINHO_TEXTURA`                 | PNG da textura do cartão, página inteira (vazio = textura de ondas via SVG) |
-| `CAMINHO_FONTE`                   | `.ttf` opcional para o título (vazio = fonte padrão) |
+| `CAMINHO_ASSINATURA`              | Rubrica digitalizada (PNG transparente) impressa sobre a linha de assinatura (vazio = só a linha, para assinar à mão) |
+| `LOGOS_RODAPE`                    | Logos do rodapé, alinhadas à direita e separadas por vírgula; cada item aceita altura própria via `caminho\|altura`, e `divisor` insere a linha vertical |
+| `COR_FUNDO` / `COR_CARTAO`        | Verde da página e cinza do cartão              |
+| `COR_DESTAQUE` / `COR_MOLDURA`    | Azul do bloco do canto e da linha da moldura   |
+| `COR_TITULO` / `COR_TEXTO` / `COR_ASSINATURA` | Cores do título, do corpo e do nome/cargo de quem assina |
+| `CAMINHO_TEXTURA`                 | PNG opcional da textura do cartão, página inteira (vazio = cartão liso) |
+| `CAMINHO_FONTE`                   | Fonte do título (Raleway Regular)              |
+| `CAMINHO_FONTE_TEXTO` / `CAMINHO_FONTE_TEXTO_NEGRITO` | Fontes do corpo (Aptos e Aptos Bold) |
+| `CAMINHO_FONTE_ASSINATURA`        | Fonte do nome e cargo de quem assina (Raleway Regular) |
 | `PASTA_SAIDA`                     | Pasta de destino dos PDFs                      |
+
+## Assets
+
+A pasta `assets/` não é versionada. O layout ProGestores · Diálogos em Rede
+espera estes arquivos:
+
+| Arquivo                                | Origem |
+| -------------------------------------- | ------ |
+| `logo-progestores-dialogos.svg`        | Logo do topo: texto em curvas (Raleway ExtraBold e Light) |
+| `logo-progestores.svg`                 | Logo do rodapé: texto em curvas (Raleway ExtraBold) |
+| `logo-plafor.png`                      | `logo-plafor-blue.png` do projeto plaforedu (8292×2175) |
+| `logo-mec.svg`                         | Assinatura do MEC com bandeira, extraída do manual oficial da Secom ([PDF](https://www.gov.br/secom/pt-br/acompanhe-a-secom/central-de-conteudo/guias-e-manuais/260623_manual_assinatura-governo-federal_defeso.pdf), p. 6) |
+| `assinatura-marcelo.png`               | Rubrica em alta resolução, em tom azul-acinzentado |
+| `fonts/Raleway-Regular.ttf`            | [Google Fonts](https://fonts.google.com/specimen/Raleway) (licença OFL) |
+| `fonts/Aptos.ttf`, `fonts/Aptos-Bold.ttf` | [Microsoft Aptos Fonts](https://www.microsoft.com/en-us/download/details.aspx?id=106087) |
