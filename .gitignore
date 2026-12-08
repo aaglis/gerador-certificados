@@ -3,3 +3,5 @@
 /assets
 .venv
 /dados
+.DS_Store
+__pycache__/

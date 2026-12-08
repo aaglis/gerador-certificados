@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
-Gerador de certificados de conclusão de curso (PDF).
+Gerador de certificados em PDF (template HTML+CSS convertido pelo WeasyPrint).
 
 Uso:
     python gerar_certificado.py "Nome Completo da Pessoa"
     python gerar_certificado.py --planilha modelo_planilha.csv
 
-O certificado é um template HTML+CSS convertido para PDF com o WeasyPrint.
-As cores e logos definidos no .env (ao lado deste script) são injetados no
-template. Caminhos relativos resolvem a partir do diretório de execução,
-então rode o comando de dentro desta pasta.
+Caminhos relativos resolvem a partir do diretório de execução: rode o comando
+de dentro desta pasta.
 """
 
 import os
@@ -32,7 +29,6 @@ MESES_PT = [
 
 
 def carregar_env(caminho):
-    """Lê um .env simples (KEY=VALUE) e devolve um dicionário."""
     valores = {}
     if not os.path.exists(caminho):
         return valores
@@ -58,35 +54,24 @@ class Config:
                 "Programa de Formação Continuada para a Diversidade, Inclusão e "
                 "Acessibilidade, realizado em 10 de junho de 2026, com carga "
                 "horária total de {carga}.")
-    # Linha opcional de local e data abaixo do texto, ex.: "Brasília, 19 de
-    # outubro de 2026." Aceita {data} (data de execução). Vazio = sem a linha.
     LOCAL_DATA = ""
     TITULO = "CERTIFICADO"
 
     ASSINATURA_NOME = "Marcelo Bregagnoli"
     ASSINATURA_CARGO = "Secretário de Educação Profissional e Tecnológica"
-    # Rubrica (assinatura digitalizada) impressa acima do nome. Vazio = apenas
-    # uma linha em branco para assinar à mão.
     CAMINHO_ASSINATURA = "assets/assinatura-marcelo.png"
 
-    # Logos do rodapé (lista separada por vírgula). Cada item aceita uma altura
-    # própria no formato "caminho|altura" para equilibrar logos com margens
-    # internas diferentes.
     LOGOS_RODAPE = ("assets/logo-plafor-edu-blue.png|8.5mm,assets/logo-ifce.png|28mm,"
                     "assets/mec-govbr-logo.png|16mm")
 
-    COR_FUNDO = "#CE5F15"      # laranja da página
-    COR_CARTAO = "#FFFFFF"     # cartão central
-    COR_DESTAQUE = "#823808"   # marrom: título, moldura e bloco do canto
+    COR_FUNDO = "#CE5F15"
+    COR_CARTAO = "#FFFFFF"
+    COR_DESTAQUE = "#823808"   # título, moldura e bloco do canto
     COR_TEXTO = "#333333"
 
-    # Textura do cartão (PNG da página inteira, alinhado ao certificado de
-    # referência). Vazio = usa a textura de ondas gerada via SVG.
     CAMINHO_TEXTURA = "assets/textura-cartao.png"
 
-    CAMINHO_FONTE = ""  # .ttf opcional para o título; vazio usa a fonte padrão
-    # .ttf opcionais do corpo (regular e negrito), embutidos no PDF. Vazio =
-    # Open Sans instalada no sistema.
+    CAMINHO_FONTE = ""
     CAMINHO_FONTE_TEXTO = ""
     CAMINHO_FONTE_TEXTO_NEGRITO = ""
     PASTA_SAIDA = "saida"
@@ -98,21 +83,19 @@ class Config:
 
 
 def data_extenso(hoje=None):
-    """Data por extenso, ex.: '28 de maio de 2026'."""
     hoje = hoje or date.today()
     return f"{hoje.day} de {MESES_PT[hoje.month - 1]} de {hoje.year}"
 
 
 def slug(texto):
-    """Normaliza um nome para uso seguro em nome de arquivo."""
     texto = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
     texto = re.sub(r"[^\w\s-]", "", texto).strip().replace(" ", "_")
     return texto or "certificado"
 
 
 def resolver_asset(caminho):
-    """Resolve o caminho do arquivo: testa extensões alternativas (.svg/.png) e
-    faz correspondência sem diferenciar maiúsculas/minúsculas."""
+    """Se o arquivo não existir, procura na mesma pasta o mesmo nome com outra
+    extensão (.svg/.png/.jpg) ou outra caixa de letras."""
     if not caminho or os.path.exists(caminho):
         return caminho
     pasta = os.path.dirname(caminho) or "."
@@ -127,7 +110,6 @@ def resolver_asset(caminho):
 
 
 def data_uri(caminho):
-    """Codifica um arquivo como data: URI base64 para embutir no HTML."""
     mime, _ = mimetypes.guess_type(caminho)
     mime = mime or "application/octet-stream"
     with open(caminho, "rb") as arquivo:
@@ -136,7 +118,6 @@ def data_uri(caminho):
 
 
 def img_tag(caminho, classe, estilo=""):
-    """<img> com a imagem embutida, ou string vazia se o arquivo não existir."""
     caminho = resolver_asset(caminho)
     if not caminho or not os.path.exists(caminho):
         if caminho:
@@ -147,7 +128,6 @@ def img_tag(caminho, classe, estilo=""):
 
 
 def bloco_fonte_titulo(cfg):
-    """Devolve (@font-face, família) para o título. Sem fonte configurada, usa a padrão."""
     if cfg.CAMINHO_FONTE and os.path.exists(cfg.CAMINHO_FONTE):
         try:
             face = ("@font-face { font-family: 'FonteTitulo'; "
@@ -159,7 +139,6 @@ def bloco_fonte_titulo(cfg):
 
 
 def bloco_fonte_texto(cfg):
-    """@font-face do corpo (regular e negrito). Sem fonte configurada, usa a do sistema."""
     faces = []
     for caminho, peso in ((cfg.CAMINHO_FONTE_TEXTO, 400), (cfg.CAMINHO_FONTE_TEXTO_NEGRITO, 700)):
         if not caminho:
@@ -173,7 +152,6 @@ def bloco_fonte_texto(cfg):
 
 
 def textura_cartao(cor):
-    """Padrão SVG sutil de ondas para o fundo do cartão (data URI)."""
     svg = (f"<svg xmlns='http://www.w3.org/2000/svg' width='54' height='16'>"
            f"<path d='M0 8 Q 13.5 2 27 8 T 54 8' fill='none' "
            f"stroke='{cor}' stroke-width='0.7'/></svg>")
@@ -181,12 +159,8 @@ def textura_cartao(cor):
 
 
 def montar_html(nome_pessoa, cfg, largura_texto=205, tamanho_texto=16):
-    """Monta o HTML completo do certificado a partir da configuração.
-
-    largura_texto (mm) e tamanho_texto (pt) controlam a caixa do texto do
-    corpo; gerar_certificado() os ajusta quando um nome longo empurra o texto
-    para cima da assinatura.
-    """
+    """largura_texto (mm) e tamanho_texto (pt) são reduzidos por
+    gerar_certificado() quando um nome longo empurra o texto para a assinatura."""
     font_face, familia_titulo = bloco_fonte_titulo(cfg)
     fonte_texto = bloco_fonte_texto(cfg)
 
@@ -210,15 +184,11 @@ def montar_html(nome_pessoa, cfg, largura_texto=205, tamanho_texto=16):
 
     rubrica_html = img_tag(cfg.CAMINHO_ASSINATURA, "rubrica") if cfg.CAMINHO_ASSINATURA else ""
     if rubrica_html:
-        # Rubrica digitalizada presente: igual ao certificado de referência,
-        # a assinatura paira sobre o nome, sem linha.
         assinatura_classe = "assinatura com-rubrica"
     else:
-        # Sem rubrica: espaço em branco + linha para assinar à mão.
         rubrica_html = '<div class="espaco-rubrica"></div>'
         assinatura_classe = "assinatura sem-rubrica"
 
-    # Cada entrada do rodapé pode trazer uma altura própria: "caminho|altura".
     itens = []
     for entrada in cfg.LOGOS_RODAPE.split(","):
         entrada = entrada.strip()
@@ -229,17 +199,15 @@ def montar_html(nome_pessoa, cfg, largura_texto=205, tamanho_texto=16):
         tag = img_tag(caminho.strip(), "logo-rodape", estilo)
         if tag:
             itens.append(tag)
-    # Apenas um divisor: entre a 1ª e a 2ª logo. As demais ficam só com o
-    # espaçamento das margens (igual ao certificado de referência).
+    # Divisor só entre a 1ª e a 2ª logo, como no layout de referência.
     divisor = '<span class="divisor"></span>'
     if len(itens) >= 2:
         rodape_logos = itens[0] + divisor + "".join(itens[1:])
     else:
         rodape_logos = "".join(itens)
 
-    # Textura do cartão: PNG da página inteira (igual à referência) posicionado
-    # de modo que o recorte visível no cartão coincida com o do certificado de
-    # exemplo. Sem o PNG, cai na textura de ondas gerada via SVG.
+    # O PNG tem o tamanho da página: o deslocamento de -20mm compensa a margem
+    # do cartão para o recorte coincidir com o layout de referência.
     tex_path = resolver_asset(cfg.CAMINHO_TEXTURA)
     if tex_path and os.path.exists(tex_path):
         textura_css = (f"background-image: url('{data_uri(tex_path)}'); "
@@ -278,7 +246,6 @@ def montar_html(nome_pessoa, cfg, largura_texto=205, tamanho_texto=16):
     overflow: hidden;
   }}
 
-  /* Bloco marrom no canto inferior direito, atrás do cartão */
   .bloco-canto {{
     position: absolute; right: 0; bottom: 0;
     width: 152mm; height: 41mm;
@@ -295,7 +262,6 @@ def montar_html(nome_pessoa, cfg, largura_texto=205, tamanho_texto=16):
     z-index: 2;
   }}
 
-  /* Moldura decorativa do canto superior esquerdo, por cima do cartão */
   .moldura {{
     position: absolute; top: 0; left: 0;
     width: 57mm; height: 41mm;
@@ -349,7 +315,6 @@ def montar_html(nome_pessoa, cfg, largura_texto=205, tamanho_texto=16):
     font-weight: bold; font-size: 11pt; color: var(--texto);
     display: inline-block; padding: 0 14mm;
   }}
-  /* Linha de assinatura só no modo manual (sem rubrica digitalizada). */
   .sem-rubrica .nome {{ border-top: 0.3mm solid #9C8E80; padding-top: 1.5mm; }}
   .assinatura .cargo {{ font-size: 9pt; color: var(--suave); margin-top: 0.5mm; }}
 
@@ -388,9 +353,8 @@ def montar_html(nome_pessoa, cfg, largura_texto=205, tamanho_texto=16):
 </html>"""
 
 
-# Tentativas (largura do texto em mm, tamanho em pt), em ordem, para nomes
-# longos que fariam o texto invadir a assinatura: primeiro alarga a caixa do
-# texto até a largura do layout do Figma, depois reduz a fonte aos poucos.
+# (largura mm, fonte pt) testados em ordem para nomes longos: primeiro alarga
+# a caixa do texto até a largura do layout do Figma, depois reduz a fonte.
 AJUSTES_TEXTO = [(205, 16), (220, 16), (220, 15.5), (220, 15), (220, 14.5), (220, 14)]
 FOLGA_ASSINATURA_MM = 2
 
@@ -414,7 +378,7 @@ def texto_invade_assinatura(documento):
             topo_assinatura = caixa.border_box_y()
     if fim_texto is None or topo_assinatura is None:
         return False
-    return (topo_assinatura - fim_texto) * 25.4 / 96 < FOLGA_ASSINATURA_MM
+    return (topo_assinatura - fim_texto) * 25.4 / 96 < FOLGA_ASSINATURA_MM  # px → mm
 
 
 def gerar_certificado(nome_pessoa, cfg):
