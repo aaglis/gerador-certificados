@@ -48,6 +48,14 @@ ajuste `MENSAGEM` e `LOCAL_DATA` antes de gerar certificados para outro
 evento. Se usar `{data}` em `MENSAGEM` ou `LOCAL_DATA`, o script insere a data
 em que for executado (ex.: `01 de setembro de 2026`).
 
+## Layout
+
+O layout reproduz o modelo ProGestores · Diálogos em Rede feito no Canva:
+página 16:9 de 1200×675 pt (≈ 423×238 mm), com as posições, tamanhos e cores
+tirados do PDF do modelo. As medidas ficam em pt no CSS de `montar_html()`.
+O texto do corpo é um bloco que cresce para baixo: nomes longos quebram em
+mais uma linha sem encostar na assinatura.
+
 ## Configuração
 
 Edite o arquivo `.env` para ajustar logos, cores, conteúdo e assinatura.
@@ -62,15 +70,15 @@ Use `.env.example` como referência.
 | `LOCAL_DATA`                      | Linha de local e data abaixo do texto (aceita `{data}`) |
 | `TITULO`                          | Título em destaque                             |
 | `ASSINATURA_NOME` / `ASSINATURA_CARGO` | Assinatura do rodapé                      |
-| `CAMINHO_ASSINATURA`              | Rubrica digitalizada (PNG transparente) impressa sobre a linha de assinatura (vazio = só a linha, para assinar à mão) |
-| `LOGOS_RODAPE`                    | Logos do rodapé, alinhadas à direita e separadas por vírgula; cada item aceita altura própria via `caminho\|altura`, e `divisor` insere a linha vertical |
-| `COR_FUNDO` / `COR_CARTAO`        | Verde da página e cinza do cartão              |
+| `CAMINHO_ASSINATURA`              | Rubrica digitalizada (PNG transparente) impressa acima da linha (vazio = só a linha, como no modelo) |
+| `LOGOS_RODAPE`                    | Logos do rodapé separadas por vírgula, cada uma como `caminho\|x\|y\|altura\|largura` em pt a partir do canto superior esquerdo da página (sem a largura, ela segue a proporção da imagem); `divisor\|x\|y\|altura` desenha a linha vertical |
+| `COR_FUNDO` / `COR_CARTAO`        | Verde da página e branco do cartão             |
 | `COR_DESTAQUE` / `COR_MOLDURA`    | Azul do bloco do canto e da linha da moldura   |
-| `COR_TITULO` / `COR_TEXTO` / `COR_ASSINATURA` | Cores do título, do corpo e do nome/cargo de quem assina |
+| `COR_TITULO` / `COR_TEXTO` / `COR_ASSINATURA` / `COR_DIVISOR` | Cores do título, do corpo, da assinatura (linha, nome e cargo) e do divisor do rodapé |
 | `CAMINHO_TEXTURA`                 | PNG opcional da textura do cartão, página inteira (vazio = cartão liso) |
-| `CAMINHO_FONTE`                   | Fonte do título (Raleway Regular)              |
-| `CAMINHO_FONTE_TEXTO` / `CAMINHO_FONTE_TEXTO_NEGRITO` | Fontes do corpo (Aptos e Aptos Bold) |
-| `CAMINHO_FONTE_ASSINATURA`        | Fonte do nome e cargo de quem assina (Raleway Regular) |
+| `CAMINHO_FONTE`                   | Fonte do título (Raleway Light)                |
+| `CAMINHO_FONTE_TEXTO` / `CAMINHO_FONTE_TEXTO_NEGRITO` | Fontes do corpo (Open Sauce One Regular e Bold) |
+| `CAMINHO_FONTE_ASSINATURA`        | Fonte do nome e cargo de quem assina (Raleway Medium) |
 | `PASTA_SAIDA`                     | Pasta de destino dos PDFs                      |
 
 ## Assets
@@ -81,10 +89,14 @@ com os assets de outros modelos de certificado):
 
 | Arquivo                                | Origem |
 | -------------------------------------- | ------ |
-| `logo-progestores-dialogos.svg`        | Logo do topo: texto em curvas (Raleway ExtraBold e Light) |
-| `logo-progestores.svg`                 | Logo do rodapé: texto em curvas (Raleway ExtraBold) |
-| `logo-plafor.png`                      | `logo-plafor-blue.png` do projeto plaforedu (8292×2175) |
-| `logo-mec.svg`                         | Assinatura do MEC com bandeira, extraída do manual oficial da Secom ([PDF](https://www.gov.br/secom/pt-br/acompanhe-a-secom/central-de-conteudo/guias-e-manuais/260623_manual_assinatura-governo-federal_defeso.pdf), p. 6) |
-| `assinatura-marcelo.png`               | Rubrica em alta resolução, em tom azul-acinzentado |
-| `fonts/Raleway-Regular.ttf`            | [Google Fonts](https://fonts.google.com/specimen/Raleway) (licença OFL) |
-| `fonts/Aptos.ttf`, `fonts/Aptos-Bold.ttf` | [Microsoft Aptos Fonts](https://www.microsoft.com/en-us/download/details.aspx?id=106087) |
+| `logo-topo-progestores-dialogos.png`  | Logo do topo, extraído do PDF do modelo (674×172 px) |
+| `logo-rodape-progestores.png`          | Logo ProGestores do rodapé, extraído do PDF do modelo (1087×162 px) |
+| `logo-plafor.png`                      | `logo-plafor-blue.png` do projeto plaforedu (8292×2175), mesma arte do modelo |
+| `logo-rodape-mec-governo.png`          | Ministério da Educação · Governo do Brasil, extraído do PDF do modelo (460×117 px) |
+| `fonts/Raleway-Light.ttf`, `fonts/Raleway-Medium.ttf` | Pesos 300 e 500 da Raleway variável do [Google Fonts](https://fonts.google.com/specimen/Raleway) (licença OFL) |
+| `fonts/OpenSauceOne-Regular.ttf`, `fonts/OpenSauceOne-Bold.ttf` | [Open Sauce Fonts](https://github.com/marcologous/Open-Sauce-Fonts) (licença OFL) |
+
+Os logos extraídos do PDF têm a resolução que o Canva exportou: na tela e
+impressos em A4 ficam nítidos, mas vale trocá-los pelos arquivos originais
+(SVG ou PNG grande) quando o design enviar. Ao trocar, mantenha a caixa do
+logo do topo (314,89×80,1 pt) ou ajuste `.logo-topo` no CSS.
